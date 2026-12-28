@@ -709,7 +709,11 @@ struct DdcPlans {
                 spec_buf = fftwf_alloc_complex(n_in);
                 fwd_plan = fftwf_plan_dft_1d(n_in, in_buf, spec_buf, FFTW_FORWARD, FFTW_ESTIMATE);
             }
+#ifdef OPENSDR_RPI
+            inv_plan = fftwf_plan_dft_1d(n_out, ch_spec[0], ch_time[0], FFTW_BACKWARD, FFTW_ESTIMATE);
+#else
             inv_plan = fftwf_plan_dft_1d(n_out, ch_spec[0], ch_time[0], FFTW_BACKWARD, FFTW_MEASURE);
+#endif
         }
 
         const int L = h_out + 1;
@@ -3424,6 +3428,9 @@ void native_init_runtime() {
     static bool inited = false;
     if (inited) return;
     inited = true;
+
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
 
     const std::string conf_path = resolve_opensdr_conf_path(false);
     native_load_conf_file(conf_path);

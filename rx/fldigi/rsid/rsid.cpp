@@ -95,7 +95,11 @@ cRsId::cRsId() {
     }
 
     ComplexIO = RSID_FFTW_ALLOC_COMPLEX(RSID_ARRAY_SIZE);
+#ifdef OPENSDR_RPI
+    ComplexFFT = RSID_FFTW_PLAN_DFT_1D(RSID_ARRAY_SIZE, ComplexIO, ComplexIO, FFTW_FORWARD, FFTW_ESTIMATE);
+#else
     ComplexFFT = RSID_FFTW_PLAN_DFT_1D(RSID_ARRAY_SIZE, ComplexIO, ComplexIO, FFTW_FORWARD, FFTW_MEASURE);
+#endif
 }
 
 cRsId::~cRsId() {

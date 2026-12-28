@@ -75,9 +75,14 @@ CFastFIR::CFastFIR() {
         m_pFFTOverlapBuf[i].im = 0.0;
     }
 
-    m_FFT_CoefPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFilterCoef, (MFFTW_COMPLEX*)m_pFilterCoef, FFTW_FORWARD, FFTW_MEASURE);
-    m_FFT_FwdPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFFTBuf, (MFFTW_COMPLEX*)m_pFFTBuf, FFTW_FORWARD, FFTW_MEASURE);
-    m_FFT_RevPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFFTBuf, (MFFTW_COMPLEX*)m_pFFTBuf, FFTW_BACKWARD, FFTW_MEASURE);
+#ifdef OPENSDR_RPI
+    constexpr unsigned kFftwPlanFlag = FFTW_ESTIMATE;
+#else
+    constexpr unsigned kFftwPlanFlag = FFTW_MEASURE;
+#endif
+    m_FFT_CoefPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFilterCoef, (MFFTW_COMPLEX*)m_pFilterCoef, FFTW_FORWARD, kFftwPlanFlag);
+    m_FFT_FwdPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFFTBuf, (MFFTW_COMPLEX*)m_pFFTBuf, FFTW_FORWARD, kFftwPlanFlag);
+    m_FFT_RevPlan = MFFTW_PLAN_DFT_1D(CONV_FFT_SIZE, (MFFTW_COMPLEX*)m_pFFTBuf, (MFFTW_COMPLEX*)m_pFFTBuf, FFTW_BACKWARD, kFftwPlanFlag);
 
     m_FLoCut = -1.0;
     m_FHiCut = 1.0;

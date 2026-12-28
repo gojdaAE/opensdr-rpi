@@ -1,0 +1,63 @@
+/* HFDL.css */
+
+#id-hfdl-map-kiwi {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.ui-hfdl-options {
+    padding: 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: color-mix(in srgb, var(--ui-bg-raised) 92%, transparent);
+    color: var(--ui-text);
+    box-shadow: var(--ui-shadow);
+    backdrop-filter: blur(12px);
+}
+
+.ui-hfdl-filter-group {
+    padding: 8px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+}
+
+.id-hfdl-AFT {
+    height: auto !important;
+    width: 17px !important;
+    background-color: cyan;
+    color: black;
+    padding-left: 1px;
+    padding-right: 1px;
+    border: 1px solid grey;
+    border-radius: 3px;
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 9000;
+}
+
+/*
+    Qualified with .leaflet-tooltip because with dynload HFDL.css is now loaded
+    before Leaflet/MarkerCluster css. So needed for proper override.
+*/
+
+.leaflet-tooltip.id-hfdl-gs {
+    background-color: lime;
+    color: black;
+    padding: 0 2px;
+    /* cursor: pointer;
+    pointer-events: auto; */
+    z-index: 9000;
+}
+
+.leaflet-tooltip.id-hfdl-flight {
+    background-color: blue;
+    color: white;
+    padding: 0 2px;
+    /* cursor: pointer;
+    pointer-events: auto; */
+    z-index: 9000;
+}

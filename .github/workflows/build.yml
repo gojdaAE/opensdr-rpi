@@ -1,0 +1,123 @@
+name: OpenSDR Raspberry Pi CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-rpi:
+    name: Build & Verify Raspberry Pi (${{ matrix.pkg_arch }} / GLIBC <= 2.31)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:bullseye
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pkg_arch: armhf
+            deb_arch: armhf
+            triplet: arm-linux-gnueabihf
+            gcc_pkg: gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
+            toolchain: rpi/toolchain-armhf.cmake
+            qemu_bin: qemu-arm-static
+            ld_prefix: /usr/arm-linux-gnueabihf
+            lib_dir: /usr/lib/arm-linux-gnueabihf
+          - pkg_arch: arm64
+            deb_arch: arm64
+            triplet: aarch64-linux-gnu
+            gcc_pkg: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+            toolchain: rpi/toolchain-arm64.cmake
+            qemu_bin: qemu-aarch64-static
+            ld_prefix: /usr/aarch64-linux-gnu
+            lib_dir: /usr/lib/aarch64-linux-gnu
+
+    steps:
+      - name: Install cross-compile toolchain & Bullseye target libs (${{ matrix.deb_arch }})
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          dpkg --add-architecture ${{ matrix.deb_arch }}
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git file \
+            build-essential cmake pkg-config perl python3 \
+            ${{ matrix.gcc_pkg }} \
+            qemu-user-static \
+            libfftw3-dev:${{ matrix.deb_arch }} \
+            zlib1g-dev:${{ matrix.deb_arch }} \
+            libfdk-aac-dev:${{ matrix.deb_arch }} \
+            libcurl4-openssl-dev:${{ matrix.deb_arch }} \
+            libssl-dev:${{ matrix.deb_arch }} \
+            libconfig++-dev:${{ matrix.deb_arch }} \
+            libsqlite3-dev:${{ matrix.deb_arch }} \
+            libusb-1.0-0:${{ matrix.deb_arch }}
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Fetch SDRplay API v3 headers (optional runtime dlopen support)
+        run: |
+          mkdir -p /tmp/sdrplay_sdk
+          if curl -fsSL --max-time 30 "https://www.sdrplay.com/software/SDRplay_RSP_API-Linux-3.15.2.run" -o /tmp/sdrplay.run; then
+            sh /tmp/sdrplay.run --noexec --target /tmp/sdrplay_sdk || true
+            if [ -f /tmp/sdrplay_sdk/inc/sdrplay_api.h ]; then
+              echo "SDRPLAY_INC_DIR=/tmp/sdrplay_sdk/inc" >> "$GITHUB_ENV"
+              echo "[OK] Extracted SDRplay API v3 headers for runtime dlopen support"
+            fi
+          else
+            echo "[WARN] Could not download SDRplay API headers; building without SDRplay bridge"
+          fi
+
+      - name: Cross-compile and package OpenSDR-rpi-${{ matrix.pkg_arch }}.tar.gz
+        env:
+          PKG_CONFIG_PATH: /usr/lib/${{ matrix.triplet }}/pkgconfig:/usr/share/pkgconfig
+          PKG_CONFIG_LIBDIR: /usr/lib/${{ matrix.triplet }}/pkgconfig:/usr/share/pkgconfig
+          OPENSDR_PKG_ARCH: ${{ matrix.pkg_arch }}
+          CMAKE_TOOLCHAIN_FILE: ${{ matrix.toolchain }}
+          CROSS_STRIP: ${{ matrix.triplet }}-strip
+        run: |
+          chmod +x rpi/*.sh
+          ./rpi/build_rpi.sh
+
+      - name: Verify ELF architecture, GLIBC <= 2.31, and live QEMU HTTP smoke test
+        run: |
+          mkdir -p /tmp/opensdr-ci-test
+          tar -xzf OpenSDR-rpi-${{ matrix.pkg_arch }}.tar.gz -C /tmp/opensdr-ci-test
+          file /tmp/opensdr-ci-test/websdr.bin
+          echo "=== Required GLIBC symbol versions ==="
+          ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -oE 'GLIBC_[0-9.]+' | sort -uV
+          ! ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -qE 'GLIBC_2\.(3[2-9]|[4-9][0-9])'
+
+          # Live smoke test of the real ARM binary under qemu-user-static (Debian multiarch)
+          cd /tmp/opensdr-ci-test
+          WEBSDR_HARNESS_PORT=18073 SOFT_IQ_SRC=synth SOFT_IQ_PORT=0 \
+            LD_LIBRARY_PATH=${{ matrix.lib_dir }}:/lib/${{ matrix.triplet }} \
+            ${{ matrix.qemu_bin }} ./websdr.bin > /tmp/opensdr-ci.log 2>&1 &
+          PID=$!
+          OK=0
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:18073/ > /dev/null; then
+              echo "[OK] OpenSDR (${{ matrix.pkg_arch }}) HTTP / responded 200"
+              OK=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$OK" -ne 1 ]; then
+            cat /tmp/opensdr-ci.log
+            exit 1
+          fi
+          curl -sf http://127.0.0.1:18073/admin > /dev/null
+          echo "[OK] OpenSDR (${{ matrix.pkg_arch }}) HTTP /admin responded 200"
+          kill -TERM "$PID" || true
+          wait "$PID" || true
+
+      - name: Upload Raspberry Pi artifact (${{ matrix.pkg_arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenSDR-rpi-${{ matrix.pkg_arch }}
+          path: OpenSDR-rpi-${{ matrix.pkg_arch }}.tar.gz
+          retention-days: 14

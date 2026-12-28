@@ -1,0 +1,28 @@
+{
+"inactivity_timeout_mins":0,
+"status_msg":"Project GitHub: <a href='https://github.com/gojdaAE/opensdr' target='_blank'>github.com/gojdaAE/opensdr</a>",
+"index_html_params":{
+	"PAGE_TITLE":"OpenSDR",
+	"RX_PHOTO_FILE":"",
+	"RX_PHOTO_HEIGHT":"0",
+	"RX_PHOTO_TITLE":"",
+	"RX_PHOTO_DESC":"",
+	"RX_TITLE":"OpenSDR: Multi-User WebSDR",
+	"RX_LOC":"Local Station",
+	"RX_QRA":"KO85",
+	"RX_ASL":"30m",
+	"RX_GMAP":""
+},
+"init":{
+    "cw_offset":500
+},
+"rx_name":"OpenSDR Receiver",
+"rx_device":"OpenSDR",
+"rx_location":"Local Station",
+"rx_grid":"KO85",
+"rx_asl":30,
+"rx_antenna":"Wideband HF/VHF",
+"rx_gps":"(55.755800, 37.617300)",
+"server_url":"opensdr.example.com",
+"admin_email":"admin@opensdr.local"
+}

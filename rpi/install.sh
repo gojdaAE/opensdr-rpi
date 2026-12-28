@@ -47,13 +47,8 @@ echo "[1/5] Installing runtime dependencies..."
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
     ca-certificates curl \
-    libfftw3-single3 libcurl4 libfdk-aac2 zlib1g \
-    libsqlite3-0 libusb-1.0-0 librtlsdr0 libatomic1
-
-# libconfig++ package name varies across Bullseye (9v5) vs Bookworm/Trixie (9v5/11)
-sudo apt-get install -y libconfig++9v5 2>/dev/null \
-    || sudo apt-get install -y libconfig++11 2>/dev/null \
-    || sudo apt-get install -y libconfig++-dev
+    libfftw3-single3 libcurl4 libssl3 zlib1g \
+    libusb-1.0-0 librtlsdr0 libatomic1
 
 # 2. Download latest release archive
 ASSET="OpenSDR-rpi-${PKG_ARCH}.tar.gz"

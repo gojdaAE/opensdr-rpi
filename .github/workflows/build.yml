@@ -101,20 +101,30 @@ jobs:
           # Live smoke test of the real ARM binary under qemu-user-static (Debian multiarch)
           cd /tmp/opensdr-ci-test
           WEBSDR_HARNESS_PORT=18073 SOFT_IQ_SRC=synth SOFT_IQ_PORT=0 \
+            SOFT_IQ_SR=256000 SOFT_IQ_RX_CHANS=2 SOFT_IQ_WF_CHANS=2 SOFT_WF_FFT_THREADS=1 \
             LD_LIBRARY_PATH=${{ matrix.lib_dir }}:/lib/${{ matrix.triplet }} \
-            ${{ matrix.qemu_bin }} ./websdr.bin > /tmp/opensdr-ci.log 2>&1 &
+            ${{ matrix.qemu_bin }} ./websdr.bin -log > /tmp/opensdr-ci.log 2>&1 &
           PID=$!
           OK=0
-          for i in $(seq 1 40); do
+          for i in $(seq 1 120); do
             if curl -sf http://127.0.0.1:18073/ > /dev/null; then
               echo "[OK] OpenSDR (${{ matrix.pkg_arch }}) HTTP / responded 200"
               OK=1
               break
             fi
+            if ! kill -0 "$PID" 2>/dev/null; then
+              wait "$PID" || RC=$?
+              echo "[FAIL] websdr.bin exited early (code ${RC:-0})"
+              cat /tmp/opensdr-ci.log || true
+              exit 1
+            fi
             sleep 0.5
           done
           if [ "$OK" -ne 1 ]; then
-            cat /tmp/opensdr-ci.log
+            echo "[FAIL] Timed out waiting for HTTP on :18073"
+            kill -TERM "$PID" || true
+            sleep 1
+            cat /tmp/opensdr-ci.log || true
             exit 1
           fi
           curl -sf http://127.0.0.1:18073/admin > /dev/null

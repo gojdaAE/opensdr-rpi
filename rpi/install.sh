@@ -79,7 +79,7 @@ sudo tar -xzf "$TMP_TAR" -C "$INSTALL_DIR"
 rm -f "$TMP_TAR"
 
 if [ -d /tmp/opensdr_cfg.bak ]; then
-    sudo cp -an /tmp/opensdr_cfg.bak/. "$INSTALL_DIR/config/" 2>/dev/null || true
+    sudo cp -a /tmp/opensdr_cfg.bak/. "$INSTALL_DIR/config/" 2>/dev/null || true
     sudo rm -rf /tmp/opensdr_cfg.bak
 fi
 
@@ -98,10 +98,10 @@ else
     elif echo "$PI_MODEL" | grep -qi "Pi 2"; then
         REC_SR="1024000"; REC_CH="6"; REC_THR="2"
     fi
-    sudo sed -i "s/^SOFT_IQ_SR=.*/SOFT_IQ_SR=${REC_SR}                # Auto-tuned for ${PI_MODEL}/" "$INSTALL_DIR/opensdr.conf"
-    sudo sed -i "s/^SOFT_IQ_RX_CHANS=.*/SOFT_IQ_RX_CHANS=${REC_CH}                # Auto-tuned for ${PI_MODEL}/" "$INSTALL_DIR/opensdr.conf"
-    sudo sed -i "s/^SOFT_IQ_WF_CHANS=.*/SOFT_IQ_WF_CHANS=${REC_CH}                # Auto-tuned for ${PI_MODEL}/" "$INSTALL_DIR/opensdr.conf"
-    sudo sed -i "s/^SOFT_WF_FFT_THREADS=.*/SOFT_WF_FFT_THREADS=${REC_THR}/" "$INSTALL_DIR/opensdr.conf"
+    sudo sed -i "s|^SOFT_IQ_SR=.*|SOFT_IQ_SR=${REC_SR}                # Auto-tuned for ${PI_MODEL}|" "$INSTALL_DIR/opensdr.conf"
+    sudo sed -i "s|^SOFT_IQ_RX_CHANS=.*|SOFT_IQ_RX_CHANS=${REC_CH}                # Auto-tuned for ${PI_MODEL}|" "$INSTALL_DIR/opensdr.conf"
+    sudo sed -i "s|^SOFT_IQ_WF_CHANS=.*|SOFT_IQ_WF_CHANS=${REC_CH}                # Auto-tuned for ${PI_MODEL}|" "$INSTALL_DIR/opensdr.conf"
+    sudo sed -i "s|^SOFT_WF_FFT_THREADS=.*|SOFT_WF_FFT_THREADS=${REC_THR}|" "$INSTALL_DIR/opensdr.conf"
     echo "       Auto-tuned opensdr.conf for ${PI_MODEL} (SR=${REC_SR} Hz, CH=${REC_CH})"
 fi
 

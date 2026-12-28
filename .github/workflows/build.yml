@@ -39,6 +39,9 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          if [ -f /etc/apt/sources.list ]; then
+            sed -i 's/\bmain\b/main contrib non-free/g' /etc/apt/sources.list
+          fi
           dpkg --add-architecture ${{ matrix.deb_arch }}
           apt-get update
           apt-get install -y --no-install-recommends \

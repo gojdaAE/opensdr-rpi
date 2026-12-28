@@ -10,7 +10,7 @@
 
 - **Низкое потребление ОЗУ:** на 32-bit `armhf` (Raspberry Pi 2B, 1 ГБ ОЗУ) буферы уменьшены в 4–8 раз (`8 МБ` IQ-кольцо, `16` каналов, `1024 px` ВФ) — сервер занимает ~50–70 МБ ОЗУ без свопа. На 64-bit `arm64` (Pi 3/4/5) — до `32` каналов и полноценный `2048 px` Retina-водопад.
 - **Аппаратный SIMD NEON:** сборка с `-march=armv7-a -mfpu=neon-vfpv4` (`armhf`) и `-march=armv8-a+simd` (`arm64`) + `FFTW3f` с NEON.
-- **Совместимость со всеми версиями Raspberry Pi OS:** готовые бинарники собраны под `GLIBC <= 2.31` — работают на **Bullseye (Debian 11)**, **Bookworm (Debian 12)** и **Trixie (Debian 13)**.
+- **Совместимость с современными Raspberry Pi OS:** готовые бинарники собраны под Debian Bookworm (`GLIBC <= 2.34`) — работают из коробки на **Raspberry Pi OS Bookworm (Debian 12)**, **Trixie (Debian 13)** и **Ubuntu 22.04+ ARM** (для более старых систем доступна сборка из исходников в 1 команду).
 - **Zoom-DDC (`z9..z14`) + общий по-зумовый FFT (`z0..z8`)** — несколько пользователей на одном зуме не умножают нагрузку на CPU.
 - **Всё из основного OpenSDR:** live-сдвиг `RF CF` из клиента, 35 Hz Spec RF/AF, HiDPI-шкала с цветной полосой бэндов, CW Decoder / Cyrillic CW Skimmer, 24/7 SNR-логгер с рассветом/закатом, 10 тем, автообновление в `/admin → Update`.
 
@@ -108,7 +108,7 @@ tar -xzf "OpenSDR-rpi-${ARCH}.tar.gz"
 
 # 2. Зависимости и права USB
 sudo apt-get update
-sudo apt-get install -y libfftw3-single3 libcurl4 libfdk-aac2 zlib1g libconfig++9v5 libsqlite3-0 libusb-1.0-0 librtlsdr0 libatomic1
+sudo apt-get install -y libfftw3-single3 libcurl4 libssl3 zlib1g libusb-1.0-0 librtlsdr0 libatomic1
 sudo cp 99-opensdr.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 

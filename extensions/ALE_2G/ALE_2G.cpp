@@ -388,20 +388,35 @@ void ALE_2G_main()
     else
         fn = DIR_SAMPLES "/ALE.test.12k.au";
     printf("ALE_2G: mmap %s\n", fn);
-    scall("ale_2g open", (fd = open(fn, O_RDONLY)));
+    fd = open(fn, O_RDONLY);
+    if (fd < 0) {
+        printf("ALE_2G: sample file %s not found, skipping test buffer\n", fn);
+        return;
+    }
     off_t fsize = kiwi_file_size(fn);
+    if (fsize < 32) {
+        printf("ALE_2G: sample file %s too small (%lld bytes), skipping test buffer\n", fn, (long long)fsize);
+        close(fd);
+        return;
+    }
     file = (char *) mmap(NULL, fsize, PROT_READ, MAP_PRIVATE, fd, 0);
     if (file == MAP_FAILED) sys_panic("ALE_2G mmap");
     close(fd);
     int words = fsize/2;
     ale_2g.s2p_start = (s2_t *) file;
-    u4_t off = *(ale_2g.s2p_start + 3);
+    u4_t off = (u2_t) *(ale_2g.s2p_start + 3);
 
     if (ale_2g.file_off == 0) ale_2g.file_off = 16;
 
     off = FLIP16(off) + ale_2g.file_off;
+    if ((off_t)off + 2 > fsize) {
+        printf("ALE_2G: invalid .au header offset %u >= %lld, skipping test buffer\n", off, (long long)fsize);
+        ale_2g.s2p_start = ale_2g.s2p_end = NULL;
+        ale_2g.tsamps = 0;
+        return;
+    }
     printf("ALE_2G: size=%lld file_off=%d off=%d(0x%x) first_word=0x%04x\n",
-        fsize, ale_2g.file_off, off, off, FLIP16(*(ale_2g.s2p_start + off/2)));
+        (long long)fsize, ale_2g.file_off, off, off, FLIP16(*(ale_2g.s2p_start + off/2)));
     off /= 2;
     ale_2g.s2p_start += off;
     words -= off;

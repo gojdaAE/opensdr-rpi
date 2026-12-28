@@ -39,9 +39,9 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          if [ -f /etc/apt/sources.list ]; then
-            sed -i 's/\bmain\b/main contrib non-free/g' /etc/apt/sources.list
-          fi
+          cat > /etc/apt/sources.list <<'EOF'
+          deb http://deb.debian.org/debian bullseye main contrib non-free
+          EOF
           dpkg --add-architecture ${{ matrix.deb_arch }}
           apt-get update
           apt-get install -y --no-install-recommends \
@@ -90,6 +90,8 @@ jobs:
           mkdir -p /tmp/opensdr-ci-test
           tar -xzf OpenSDR-rpi-${{ matrix.pkg_arch }}.tar.gz -C /tmp/opensdr-ci-test
           file /tmp/opensdr-ci-test/websdr.bin
+          echo "=== Dynamic library dependencies (NEEDED) ==="
+          ${{ matrix.triplet }}-readelf -d /tmp/opensdr-ci-test/websdr.bin | grep NEEDED || true
           echo "=== Required GLIBC symbol versions ==="
           ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -oE 'GLIBC_[0-9.]+' | sort -uV
           ! ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -qE 'GLIBC_2\.(3[2-9]|[4-9][0-9])'

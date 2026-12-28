@@ -9,10 +9,10 @@ on:
 
 jobs:
   build-rpi:
-    name: Build & Verify Raspberry Pi (${{ matrix.pkg_arch }} / GLIBC <= 2.31)
+    name: Build & Verify Raspberry Pi (${{ matrix.pkg_arch }} / GLIBC <= 2.36)
     runs-on: ubuntu-latest
     container:
-      image: debian:bullseye
+      image: debian:bookworm
     strategy:
       fail-fast: false
       matrix:
@@ -35,13 +35,15 @@ jobs:
             lib_dir: /usr/lib/aarch64-linux-gnu
 
     steps:
-      - name: Install cross-compile toolchain & Bullseye target libs (${{ matrix.deb_arch }})
+      - name: Install cross-compile toolchain & Bookworm target libs (${{ matrix.deb_arch }})
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          cat > /etc/apt/sources.list <<'EOF'
-          deb http://deb.debian.org/debian bullseye main contrib non-free
-          EOF
+          if [ -f /etc/apt/sources.list.d/debian.sources ]; then
+            sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+          elif [ -f /etc/apt/sources.list ]; then
+            sed -i 's/\bmain\b/main contrib non-free/g' /etc/apt/sources.list
+          fi
           dpkg --add-architecture ${{ matrix.deb_arch }}
           apt-get update
           apt-get install -y --no-install-recommends \
@@ -85,7 +87,7 @@ jobs:
           chmod +x rpi/*.sh
           ./rpi/build_rpi.sh
 
-      - name: Verify ELF architecture, GLIBC <= 2.31, and live QEMU HTTP smoke test
+      - name: Verify ELF architecture, GLIBC <= 2.36, and live QEMU HTTP smoke test
         run: |
           mkdir -p /tmp/opensdr-ci-test
           tar -xzf OpenSDR-rpi-${{ matrix.pkg_arch }}.tar.gz -C /tmp/opensdr-ci-test
@@ -94,7 +96,7 @@ jobs:
           ${{ matrix.triplet }}-readelf -d /tmp/opensdr-ci-test/websdr.bin | grep NEEDED || true
           echo "=== Required GLIBC symbol versions ==="
           ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -oE 'GLIBC_[0-9.]+' | sort -uV
-          ! ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -qE 'GLIBC_2\.(3[2-9]|[4-9][0-9])'
+          ! ${{ matrix.triplet }}-objdump -T /tmp/opensdr-ci-test/websdr.bin | grep -qE 'GLIBC_2\.(3[7-9]|[4-9][0-9])'
 
           # Live smoke test of the real ARM binary under qemu-user-static (Debian multiarch)
           cd /tmp/opensdr-ci-test
